@@ -2,32 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\StaticMovies;
-use Illuminate\View\View;
+use App\Http\Requests\CatalogRequest;
+use App\Http\Resources\MovieResource;
+use App\Models\Genre;
+use App\Models\Movie;
 
 class MovieController extends Controller
 {
-    /**
-     * Catalog /movies (FR-02). Static data in Sprint 1, database and pagination in Sprint 2.
-     */
-    public function index(): View
+    public function index(CatalogRequest $request)
     {
+        $filters = $request->validated();
+        $query = Movie::query()->with('genres')->search($filters['search'] ?? null);
+        if (! empty($filters['genre'])) {
+            $query->whereHas('genres', fn ($q) => $q->where('slug', $filters['genre']));
+        }
+        if (! empty($filters['year'])) {
+            $query->where('year', $filters['year']);
+        }
+        match ($filters['sort'] ?? 'rating') {
+            'year' => $query->orderByDesc('year')->orderBy('id'),
+            'title' => $query->orderBy('title')->orderBy('id'),
+            default => $query->orderByDesc('rating_avg')->orderBy('id'),
+        };
+        if ($request->is('api/*')) {
+            return MovieResource::collection($query->paginate(12)->withQueryString());
+        }
+
         return view('movies.index', [
-            'movies' => StaticMovies::all(),
+            'movies' => $query->paginate(12)->withQueryString(),
+            'genres' => Genre::orderBy('name')->get(),
+            'years' => Movie::select('year')->distinct()->orderByDesc('year')->pluck('year'),
         ]);
     }
 
-    /**
-     * Movie page /movies/{slug} (FR-05). Unknown slug returns 404.
-     */
-    public function show(string $slug): View
+    public function show(string $slug)
     {
-        $movie = StaticMovies::find($slug);
-
-        abort_if($movie === null, 404);
-
-        return view('movies.show', [
-            'movie' => $movie,
-        ]);
+        return view('movies.show', ['movie' => Movie::with('genres')->where('slug', $slug)->firstOrFail()]);
     }
 }
