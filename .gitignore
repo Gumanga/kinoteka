@@ -27,3 +27,6 @@ Thumbs.db
 /public/js/filament/
 /public/css/filament/
 /storage/api-docs/
+
+.env.docker
+.env.docker.*

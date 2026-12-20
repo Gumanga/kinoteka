@@ -31,8 +31,23 @@ jobs:
           php artisan serve --port=8000 &
           curl --retry 10 --retry-connrefused --fail http://127.0.0.1:8000/up
           npx --yes newman@6 run docs/kinoteka.postman_collection.json
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ./docker/init.sh
+          ./docker/compose --profile https config --quiet
+          ./docker/compose up -d --wait --build
+          ./docker/check.sh
+          ./docker/compose exec -T app php artisan migrate:status
+      - if: failure()
+        run: ./docker/compose logs --tail 60 app
+      - if: always()
+        run: ./docker/compose down
   deploy:
-    needs: test
+    needs: [test, docker]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production
