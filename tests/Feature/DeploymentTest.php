@@ -36,4 +36,21 @@ class DeploymentTest extends TestCase
         $this->assertTrue((bool) $admin->is_admin);
         $this->assertTrue(Hash::check('example-password', $admin->password));
     }
+
+    public function test_initial_admin_is_not_reset_on_restart(): void
+    {
+        putenv('INITIAL_ADMIN_EMAIL=admin@example.org');
+        putenv('INITIAL_ADMIN_HASH='.Hash::make('first-password'));
+        try {
+            $this->artisan('kinoteka:bootstrap-admin')->assertSuccessful();
+            $admin = User::sole();
+            $this->assertTrue(Hash::check('first-password', $admin->password));
+            $admin->update(['password' => 'changed-password']);
+            $this->artisan('kinoteka:bootstrap-admin')->assertSuccessful();
+            $this->assertTrue(Hash::check('changed-password', User::sole()->password));
+        } finally {
+            putenv('INITIAL_ADMIN_EMAIL');
+            putenv('INITIAL_ADMIN_HASH');
+        }
+    }
 }

@@ -1,4 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+if ! command -v docker >/dev/null 2>&1 && [ -x /Applications/Docker.app/Contents/Resources/bin/docker ]; then
+    export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
+fi
 exec docker compose --env-file .env.docker "$@"

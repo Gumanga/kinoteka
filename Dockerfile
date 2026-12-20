@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && a2enmod rewrite headers && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /var/www/html
-ENV COMPOSER_ALLOW_SUPERUSER=1 APP_ENV=production APP_DEBUG=false APP_LOCALE=ru \
+ENV COMPOSER_ALLOW_SUPERUSER=1 APP_NAME=KinoTeka APP_ENV=production APP_DEBUG=false APP_LOCALE=ru \
     DB_CONNECTION=mysql LOG_CHANNEL=stderr SESSION_DRIVER=database CACHE_STORE=database \
     QUEUE_CONNECTION=sync PORT=8080 L5_SWAGGER_UI_DOC_EXPANSION=list
 COPY composer.json composer.lock ./

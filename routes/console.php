@@ -52,3 +52,19 @@ Artisan::command('kinoteka:admin {email}', function () {
     $admin->save();
     $this->info('Администратор создан.');
 })->purpose('Create a new administrator without exposing the password in shell history');
+
+Artisan::command('kinoteka:bootstrap-admin', function () {
+    if (User::exists()) {
+        return;
+    }
+    $email = getenv('INITIAL_ADMIN_EMAIL');
+    $hash = getenv('INITIAL_ADMIN_HASH');
+    if (! filter_var($email, FILTER_VALIDATE_EMAIL) || password_get_info($hash ?: '')['algoName'] !== 'bcrypt') {
+        $this->error('Invalid bootstrap settings.');
+
+        return 1;
+    }
+    $admin = new User(['name' => 'Администратор', 'email' => $email, 'password' => $hash]);
+    $admin->is_admin = true;
+    $admin->save();
+})->purpose('Initialize the first account only on a new installation');
