@@ -13,6 +13,7 @@ class MaintextFactory extends Factory
     public function definition(): array
     {
         $title = fake()->unique()->words(2, true);
+
         return ['url' => Str::slug($title), 'title' => ucfirst($title), 'body' => '<p>'.e(fake()->paragraph()).'</p>'];
     }
 }
