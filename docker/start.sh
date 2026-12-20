@@ -13,6 +13,10 @@ else
 fi
 case "$PORT" in ''|*[!0-9]*) exit 1;; esac
 printf 'Listen %s\n' "$PORT" > /etc/apache2/ports.conf
+# Keep just prefork for mod_php, even when a host restores the Debian default module.
+a2dismod -f mpm_event mpm_worker
+a2enmod mpm_prefork
+apache2ctl configtest
 mkdir -p storage/app/public storage/api-docs
 chown www-data:www-data storage/app/public storage/api-docs
 artisan() { gosu www-data php artisan "$@"; }
